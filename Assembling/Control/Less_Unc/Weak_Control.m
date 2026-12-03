@@ -193,7 +193,7 @@ opt = systuneOptions('MaxIter', 300, 'RandomStart', 2, 'Display', 'iter','UsePar
 
 % ---------------------------------------------------------
 % 1. TRACKING GOAL (Bandwidth of 1 rad/s)
-wm = 5;
+wm = 0.1;
 Req_Arm_Track = TuningGoal.Tracking(ref_arm, q_arm, wm);
 
 % ---------------------------------------------------------

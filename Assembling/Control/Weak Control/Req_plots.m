@@ -273,6 +273,52 @@ Req_Effort_arm2base = TuningGoal.Gain(ref_arm, torque_aocs, Gain_Limit_aocs_cros
 Req_Effort_base2arm = TuningGoal.Gain(ref_aocs, torque_arm, Gain_Limit_arm_cross);
 
 
+% PROVA 1
+% 1. Filtro di smoothing per l'ingresso (traiettoria morbida di 120s)
+tau_filter = 120 / (2*pi);
+W_shape = tf(1, [tau_filter 1])^3;
+% W_out = Inverso del limite fisico (applicato ai 3 assi AOCS)
+W_out = 1 / Gain_Limit_aocs_cross; 
+% 3. Creazione dell'obiettivo
+Req_Effort_arm2base = TuningGoal.WeightedGain(ref_arm, torque_aocs, W_out, W_shape);
+
+% PROVA 2
+w_corner = 2*pi/120;               % fundamental frequency of a T_segment maneuver
+W_Effort_arm2base = makeweight(Gain_Limit_aocs_cross, w_corner, 1e3*Gain_Limit_aocs_cross, 0, 3);
+
+Req_Effort_arm2base  = TuningGoal.Gain(ref_arm{4}, torque_aocs, W_Effort_arm2base);
+
+% PROVA 3
+slow_down_long;
+FFT_traj;
+s = tf('s');
+
+% 1. Frequenza di taglio estratta dal grafico normalizzato a -20 dB (T = 120 s)
+omega_b = [0.439, 0.23645, 0.3353, 0.5557, 0.523, 0.477, 0.46]; % [rad/s] (banda dinamica del polinomio di 5° grado)
+omega_b = [0.1462, 0.079, 0.1115, 0.185, 0.1745, 0.159, 0.153]; % [rad/s] (banda dinamica del polinomio di 5° grado)
+omega_b = 0.00865*ones(1,7);
+
+% 2. Inizializzazione array dei requisiti
+Req_Effort_arm2base = cell(1, 7);
+
+for j = 1:7
+    % Calcolo del bound di guadagno per il giunto j:
+    % - Piatto al valore DC_gain_joints(j) per w < omega_b
+    % - Sale (+20 dB/dec) oltre omega_b
+    % - Si riappiattisce a 10*omega_b (tetto ad alta frequenza per garantire stretta proprietà)
+    
+    W_Effort_j = DC_gain_joints(j) * (s/omega_b(j) + 1)^3 / (s/(1000*omega_b(j)) + 1)^3;
+    W_Effort_j = makeweight(DC_gain_joints(j), omega_b(j), 1e3*DC_gain_joints(j), 0, 3);
+    
+    
+    % Creazione del vincolo H-infinito di guadagno massimo
+    Req_Effort_arm2base{j} = TuningGoal.Gain(ref_arm{j}, torque_aocs, W_Effort_j);
+    Req_Effort_arm2base{j}.Name = sprintf('Torque_Limit_J%d', j);
+end
+
+% 3. Esempio di chiamata a systune:
+% [st_opt, fSoft, fHard] = systune(st0, SoftReqs, [HardReqs, Req_Effort]);
+
 % --- GOAL 3: External & Environmental Disturbance Rejection ---
 
 % Satellite LEO environmental disturbance rejection
@@ -280,10 +326,13 @@ compliance_env = tol_base_fine / tau_env_max;
 Req_Dist_AOCS  = TuningGoal.Gain(disturb_aocs, q_aocs, makeweight(compliance_env, [wt_aocs/3, compliance_env*5],  compliance_env*10));
 
 % Joints Friction
+Fs = 0.34;
 M_f = @(v) Fc + (Fs-Fc)*1./(1+(v./v_s).^2);
 W_dist_arm_friction = makeweight(tol_arm_deflect/M_f(0),[wm_arm/2, tol_arm_deflect/M_f(0.05)], tol_arm_deflect/M_f(0.1));
 Req_Dist_Arm_Friction = TuningGoal.Gain(disturb_arm, q_arm, W_dist_arm_friction);
 
+
+%% VIEWGOALS
 figure()
 viewGoal(Req_Sens_arm,CL_Full_Coupled)
 xlabel('Frequency','FontSize',18,'FontWeight','bold')
@@ -320,11 +369,13 @@ xlabel('Frequency','FontSize',18,'FontWeight','bold')
 ylabel('Singular Values','FontSize',18,'FontWeight','bold')
 title('K(s)*S(s)','FontSize',20,'FontWeight','bold')
 
+for j= 1:7
 figure()
-viewGoal(Req_Effort_arm2base,CL_Full_Coupled)
+viewGoal(Req_Effort_arm2base{j},CL_Full_Coupled)
 xlabel('Frequency','FontSize',18,'FontWeight','bold')
 ylabel('Singular Values','FontSize',18,'FontWeight','bold')
 title('K(s)*S(s)','FontSize',20,'FontWeight','bold')
+end
 
 figure()
 viewGoal(Req_Effort_base2arm,CL_Full_Coupled)

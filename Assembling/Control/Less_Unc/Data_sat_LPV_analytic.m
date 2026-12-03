@@ -1,7 +1,7 @@
 %% --- GESTIONE INCERTEZZE (Toggles) ---
 % Se queste variabili non sono definite nel main, imposta i default qui:
 if ~exist('UNC_MAIN_BODY', 'var')
-    UNC_MAIN_BODY = false;
+    UNC_MAIN_BODY = true;
 end
 if ~exist('UNC_CONTAINER', 'var')
     UNC_CONTAINER = false;

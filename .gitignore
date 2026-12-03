@@ -1,2 +1,12 @@
 
 *.avi
+
+# File .mat pesanti
+Assembling/Control/Less_Unc/K_10DOF_LPV_analytic*.mat
+
+# Output Nastran e cache MATLAB/Simulink
+*.f06
+*.f04
+*.asv
+*.slxc
+slprj/

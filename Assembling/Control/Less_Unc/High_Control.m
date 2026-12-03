@@ -3,7 +3,7 @@
 %  System: 7-DOF Robotic Arm + 3-Axis Satellite Base (ADCS/AOCS)
 %  Approach: Monolithic Full-State / Cross-Coupled Control
 %  ========================================================================
-clc; clear; close all; 
+clc; clear; close all;
 
 fprintf('\n=== STARTING HIGHLY COUPLED 10-DOF CONTROLLER TUNING ===\n');
 
@@ -70,6 +70,8 @@ q_samples    = q_traj(:, traj_indices);
 
 G_SDT_samples = cell(n_samples, 1);
 fprintf('Extracting Uncertain Open-Loop Models...\n');
+
+UNC_MAIN_BODY = true;
 
 for i = 1:n_samples
     if i == 1

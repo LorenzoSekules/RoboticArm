@@ -1,5 +1,5 @@
 % DIMOSTRAZIONE INVERSA: Ricaduta dell'Errore LFT sugli Angoli Fisici
-clear; clc; close all;
+%clear; clc; close all;
 
 t_start = 0; t_end = 120;
 t_vec = linspace(t_start, t_end, 500);
@@ -47,30 +47,31 @@ q_poly_cheb_deg = (4 * atan(tan_poly_cheb)) * (180/pi);
 q_poly_lob_deg = (4 * atan(tan_poly_lob)) * (180/pi);
 
 % --- PLOT ---
-figure('Color', 'w', 'Name', 'Impatto Angolare delle Approssimazioni LFT');
+figure('Color', 'w', 'Name', 'Angular impact of the LFT approximations');
 
 subplot(2,1,1);
-plot(t_vec, q_vera_deg, 'k', 'LineWidth', 4, 'DisplayName', 'Metodo A (Vera)');
+plot(t_vec, q_vera_deg, 'k', 'LineWidth', 6, 'DisplayName', 'A Method');
 hold on; grid on;
-plot(t_vec, q_trucco_deg, 'r--', 'LineWidth', 2, 'DisplayName', 'Metodo B (Trucco)');
-plot(t_vec, q_poly_eq_deg, 'y--', 'LineWidth', 2, 'DisplayName', 'Metodo C (Uniforme)');
-plot(t_vec, q_poly_lob_deg, 'g--', 'LineWidth', 2, 'DisplayName', 'Metodo E (Lobatto)');
+plot(t_vec, q_trucco_deg, 'r--', 'LineWidth', 4, 'DisplayName', 'B Method');
+plot(t_vec, q_poly_eq_deg, 'y--', 'LineWidth', 4, 'DisplayName', 'C Method');
+plot(t_vec, q_poly_cheb_deg, 'b--', 'LineWidth', 4, 'DisplayName', 'D Method');
+plot(t_vec, q_poly_lob_deg, 'g--', 'LineWidth', 4, 'DisplayName', 'E Method');
 legend('Location', 'northwest');
-title('Traiettorie Angolari Fisiche [Gradi]');
-ylabel('Angolo [°]');
+title('Angular trajectories');
+ylabel('Joints angles [°]');
 
 subplot(2,1,2);
-plot(t_vec, abs(q_vera_deg - q_trucco_deg), 'r', 'LineWidth', 1.5, 'DisplayName', 'Errore B (Trucco)');
+%plot(t_vec, abs(q_vera_deg - q_trucco_deg), 'r', 'LineWidth', 4, 'DisplayName', 'Error B');
 hold on; grid on;
-plot(t_vec, abs(q_vera_deg - q_poly_eq_deg), 'y', 'LineWidth', 1.5, 'DisplayName', 'Errore C (Uniforme)');
-plot(t_vec, abs(q_vera_deg - q_poly_cheb_deg), 'b', 'LineWidth', 1.5, 'DisplayName', 'Errore D (Chebyshev)');
-plot(t_vec, abs(q_vera_deg - q_poly_lob_deg), 'g', 'LineWidth', 2.5, 'DisplayName', 'Errore E (Lobatto)');
+plot(t_vec, abs(q_vera_deg - q_poly_eq_deg), 'y', 'LineWidth', 4, 'DisplayName', 'Error C');
+plot(t_vec, abs(q_vera_deg - q_poly_cheb_deg), 'b', 'LineWidth', 4, 'DisplayName', 'Error D');
+plot(t_vec, abs(q_vera_deg - q_poly_lob_deg), 'g', 'LineWidth', 4, 'DisplayName', 'Error E');
 plot(t_vec(1), abs(q_vera_deg(1) - q_poly_lob_deg(1)), 'ko', 'MarkerFaceColor', 'g', 'HandleVisibility', 'off');
 plot(t_vec(end), abs(q_vera_deg(end) - q_poly_lob_deg(end)), 'ko', 'MarkerFaceColor', 'g', 'HandleVisibility', 'off');
 legend('Location', 'northwest');
-title('Errore Fisico Assoluto [Gradi]');
-xlabel('Tempo [s]');
-ylabel('Errore [°]');
+title('Approximations error');
+xlabel('Time [s]');
+ylabel('Error [°]');
 
 % --- ANALISI ERRORI FISICI ---
 fprintf('\n--- ERRORE MASSIMO SUI GIUNTI [GRADI] ---\n');

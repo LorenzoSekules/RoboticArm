@@ -321,22 +321,35 @@ Gain_Limit_arm  = max_torque_arm  / step_max_arm;
 Req_Effort_aocs = TuningGoal.Gain(ref_aocs, torque_aocs, Gain_Limit_aocs);
 Req_Effort_arm  = TuningGoal.Gain(ref_arm, torque_arm, Gain_Limit_arm);
 
-Gain_Limit_aocs_cross = max_torque_aocs / step_max_arm;
 Gain_Limit_arm_cross  = max_torque_arm  / step_max_aocs;
-
-% ref_arm is a smooth quintic profile, not a step: it has no real energy
-% above the fundamental frequency of a T_segment maneuver, so the
-% coupling-torque bound is relaxed there. TuningGoal.Gain has no
-% InputWeight property (confirmed: only InputScaling/OutputScaling, and
-% Input/Output are plain signal-name lists), and repmat() on a dynamic
-% system does not accept two size arguments, so the shaping is done the
-% same proven way as W_Sens_arm/W_Sens_arm2base above: MaxGain itself is
-% a frequency-dependent (but proper, bounded) weight.
-w_corner = 2*pi/T_segment;               % fundamental frequency of a T_segment maneuver
-W_Effort_arm2base = makeweight(Gain_Limit_aocs_cross, w_corner, 1e3*Gain_Limit_aocs_cross, 0, 3);
-
-Req_Effort_arm2base  = TuningGoal.Gain(ref_arm, torque_aocs, W_Effort_arm2base);
 Req_Effort_base2arm  = TuningGoal.Gain(ref_aocs, torque_arm, Gain_Limit_arm_cross);
+
+qd_max_joint = max(abs(qd_traj_slow),[],2);        % [rad/s] per-joint peak velocity, from slow_down.m
+w_corner     = 2*pi/T_segment;                    % fundamental frequency of a T_segment maneuver
+q_eff_joint  = qd_max_joint / w_corner;            % [rad] per-joint effective amplitude
+
+Gain_Limit_aocs_cross_joint = max_torque_aocs ./ q_eff_joint;   % [Nm/rad], one per joint
+
+s = tf('s');
+
+% 1. Frequenza di taglio estratta dal grafico normalizzato a -20 dB (T = 120 s)
+omega_b = [0.439, 0.23645, 0.3353, 0.5557, 0.523, 0.477, 0.46]; % [rad/s] (banda dinamica del polinomio di 5° grado)
+
+% 2. Inizializzazione array dei requisiti
+Req_Effort_arm2base = cell(1, 7);
+
+for j = 1:7
+    % Calcolo del bound di guadagno per il giunto j:
+    % - Piatto al valore DC_gain_joints(j) per w < omega_b
+    % - Sale (+60 dB/dec) oltre omega_b
+    % - Si riappiattisce a 10*omega_b (tetto ad alta frequenza per garantire stretta proprietà)
+    W_Effort_j = makeweight(DC_gain_joints(j), omega_b(j), 1e3*DC_gain_joints(j), 0, 3);
+    
+    
+    % Creazione del vincolo H-infinito di guadagno massimo
+    Req_Effort_arm2base{j} = TuningGoal.Gain(ref_arm{j}, torque_aocs, W_Effort_j);
+    Req_Effort_arm2base{j}.Name = sprintf('Torque_Limit_J%d', j);
+end
 
 % --- GOAL 3: External & Environmental Disturbance Rejection ---
 compliance_env = tol_base_fine / tau_env_max;
@@ -350,7 +363,10 @@ Hard_Goals = [Req_Sens_arm, Req_Sens_aocs, Req_Sens_base2arm, Req_Sens_arm2base,
     Req_Effort_aocs, Req_Effort_arm, Req_Effort_base2arm, ...
     Req_Dist_Arm_Friction, Req_Dist_AOCS];
 
-Soft_Goals = Req_Effort_arm2base;
+Soft_Goals = [];
+for j = 1:7
+Soft_Goals = [Soft_Goals, Req_Effort_arm2base{j}];
+end
 
 %% ------------------------------------------------------------------------
 % SYSTUNE
@@ -359,9 +375,9 @@ opt = systuneOptions(...
     'MaxIter',500,...
     'RandomStart',1,...
     'UseParallel',true,...
-    'SoftTarget',500,...
-    'SoftScale',1000,...
-    'SoftTol',0.025,...
+    'SoftTarget',10,...
+    'SoftScale',800,...
+    'SoftTol',0.06,...
     'Display','iter');
 
 fprintf('\n============================================================\n');
@@ -378,8 +394,8 @@ fprintf('Soft goal = %.8f\n',fSoft);
 % REQUIREMENT VIEWS
 % -------------------------------------------------------------------------
 
-goalNames = { ...
-    'Arm tracking',...
+goalNames = [ ...
+    {'Arm tracking',...
     'AOCS tracking',...
     'AOCS-to-arm coupling',...
     'Arm-to-AOCS coupling',...
@@ -387,8 +403,9 @@ goalNames = { ...
     'Arm actuator effort',...
     'AOCS-to-arm torque',...
     'Arm friction rejection',...
-    'AOCS disturbance rejection',...
-    'Arm-to-AOCS torque (soft)'};
+    'AOCS disturbance rejection'},...
+    arrayfun(@(j) sprintf('Arm-to-AOCS torque joint %d (soft)',j),1:numel(Soft_Goals),...
+        'UniformOutput',false)];
 
 allGoals = [Hard_Goals,Soft_Goals];
 

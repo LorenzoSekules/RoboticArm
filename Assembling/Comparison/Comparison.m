@@ -9,12 +9,12 @@ Tile5_Placement = 1;
 Tile6_Placement = 1;
 Tile7_Placement = 1;
 
-open('Robot4_SDT');
-Gu=ulinearize('Robot4_SDT');
+open('Robot4_SDT_def');
+Gu=ulinearize('Robot4_SDT_def');
 Gum=minreal(Gu);
 
 %% Simulink Simscape
-Name_SIM = 'Robot3_SIMSCAPE';
+Name_SIM = 'Robot3_SIMSCAPE_def';
 open(Name_SIM)
 G_SIMSCAPE_nominal=linearize(Name_SIM);
 

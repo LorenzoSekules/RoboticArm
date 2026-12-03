@@ -6,7 +6,7 @@
 clear; clc;
 
 % --- Uncertainties ---
-UNC_MAIN_BODY   = false;  % Incertezza su massa, inerzia e CoM del satellite
+UNC_MAIN_BODY   = true;  % Incertezza su massa, inerzia e CoM del satellite
 UNC_CONTAINER   = false;  % Incertezza sul container
 UNC_BRICK       = false;  % Incertezza sui mattoncini
 UNC_ROBOT_LINKS = false;  % Incertezza su masse/inerzie dei link del braccio
@@ -40,7 +40,7 @@ t_vec = [t_init(1:end-1), t_vec + t_init(end)];
 %Satellite_Data
 %Data_sat_Nominal
 
-sdtModel = 'Robot4_SDT';
+sdtModel = 'Robot4_SDT_def';
 simModel = 'Robot3_SIMSCAPE';
 
 % Open the models once so the subsequent linearizations run faster.
